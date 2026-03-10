@@ -1,0 +1,130 @@
+{% extends 'app/base.html' %}
+{% block title %}Analyse — MindScan{% endblock %}
+
+{% block content %}
+<div class="page">
+
+  <div class="page-header fade-up">
+    <h1>🔍 Analyse Tweet</h1>
+    <p>Enter any text to detect depression signals using NLP and sentiment analysis.</p>
+  </div>
+
+  <div class="two-col">
+
+    <!-- INPUT FORM -->
+    <div class="card fade-up-1">
+      <div class="card-title">Enter Text</div>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label">Tweet / Social Media Text</label>
+          <textarea name="tweet_text" class="form-input" rows="5"
+            placeholder="e.g. I feel so hopeless and tired of everything...">{% if form.tweet_text.value %}{{ form.tweet_text.value }}{% endif %}</textarea>
+          {% if form.tweet_text.errors %}
+            <div class="error-text">{{ form.tweet_text.errors.0 }}</div>
+          {% endif %}
+        </div>
+        <button type="submit" class="btn btn-primary">⚡ Analyse Now</button>
+      </form>
+
+      <!-- Pipeline info -->
+      <div style="margin-top:20px;background:var(--surf2);border-radius:10px;padding:16px;font-size:13px;color:var(--muted);line-height:1.9">
+        <strong style="color:var(--muted)">How it works:</strong><br>
+        1. Remove URLs, @mentions, hashtags<br>
+        2. Tokenize → remove stopwords → lemmatize<br>
+        3. TextBlob sentiment scoring (polarity)<br>
+        4. Classify: polarity &lt; 0 → Depressive
+      </div>
+    </div>
+
+    <!-- RESULT PANEL -->
+    <div class="fade-up-2">
+      {% if result %}
+
+        <div class="result-panel {% if result.is_depressive %}dep{% else %}safe{% endif %}">
+          <div class="result-header">
+            <div class="result-emoji">{% if result.is_depressive %}⚠️{% else %}✅{% endif %}</div>
+            <div>
+              <div class="result-title" style="color:{% if result.is_depressive %}#f05252{% else %}#31c48d{% endif %}">
+                {% if result.is_depressive %}Depressive Detected{% else %}Not Depressive{% endif %}
+              </div>
+              <div class="result-sub">{{ result.analyzed_at|date:"d M Y · H:i" }}</div>
+            </div>
+          </div>
+
+          <!-- Original text -->
+          <div style="background:rgba(0,0,0,0.2);border-radius:9px;padding:14px;margin-bottom:18px;font-size:14px;line-height:1.6;color:#cbd5e1">
+            "{{ result.tweet_text }}"
+          </div>
+
+          <!-- Metrics -->
+          <div class="metrics-grid">
+            <div class="metric">
+              <div class="metric-val" style="color:{% if result.polarity_score < 0 %}#f05252{% elif result.polarity_score > 0 %}#31c48d{% else %}#94a3b8{% endif %}">
+                {{ result.polarity_score|floatformat:3 }}
+              </div>
+              <div class="metric-lbl">Polarity</div>
+            </div>
+            <div class="metric">
+              <div class="metric-val" style="color:#60a5fa">{{ result.subjectivity|floatformat:3 }}</div>
+              <div class="metric-lbl">Subjectivity</div>
+            </div>
+            <div class="metric">
+              <div class="metric-val" style="color:#a78bfa">{{ result.confidence|floatformat:1 }}%</div>
+              <div class="metric-lbl">Confidence</div>
+            </div>
+          </div>
+
+          <!-- Polarity spectrum -->
+          <div style="margin-bottom:16px">
+            <div style="font-size:11px;color:var(--muted2);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px">Polarity Spectrum</div>
+            <div class="pol-track">
+              <span style="color:#f05252;font-size:11px">−1</span>
+              <div class="pol-bar">
+                <div class="pol-dot" style="left:{{ result.polarity_percent }}%"></div>
+              </div>
+              <span style="color:#31c48d;font-size:11px">+1</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted2);margin-top:4px">
+              <span>Negative</span><span>Neutral</span><span>Positive</span>
+            </div>
+          </div>
+
+          <!-- Sentiment badge -->
+          <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)">
+            <strong>Sentiment:</strong>
+            {% if result.sentiment_label == 'positive' %}
+              <span style="color:#31c48d;font-weight:600">▲ Positive</span>
+            {% elif result.sentiment_label == 'negative' %}
+              <span style="color:#f05252;font-weight:600">▼ Negative</span>
+            {% else %}
+              <span style="color:#64748b;font-weight:600">— Neutral</span>
+            {% endif %}
+          </div>
+
+          <!-- Preprocessed -->
+          <div style="margin-top:14px;font-size:12px;color:var(--muted2)">
+            <strong>Preprocessed:</strong>
+            <span style="font-family:'JetBrains Mono',monospace;color:#60a5fa;word-break:break-all">{{ result.cleaned_text|truncatechars:180 }}</span>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;display:flex;gap:10px">
+          <a href="{% url 'analyse' %}"         class="btn btn-ghost">↩ Analyse Another</a>
+          <a href="{% url 'depressive_rate' %}" class="btn btn-outline">📊 View Rate</a>
+        </div>
+
+      {% else %}
+
+        <div class="card" style="text-align:center;padding:52px 24px;height:100%">
+          <div style="font-size:48px;margin-bottom:16px;opacity:0.2">🧠</div>
+          <div style="font-weight:600;color:var(--muted);margin-bottom:8px;font-size:15px">Result will appear here</div>
+          <div style="font-size:13px;color:var(--muted2)">Submit the form to run the full analysis pipeline.</div>
+        </div>
+
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}

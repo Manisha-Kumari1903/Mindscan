@@ -1,0 +1,108 @@
+{% extends 'app/base.html' %}
+{% block title %}Dashboard — MindScan{% endblock %}
+
+{% block content %}
+<div class="page">
+
+  <div class="page-header fade-up">
+    <h1>Dashboard</h1>
+    <p>Welcome back, <strong>{{ user.username }}</strong> — here's your analysis overview.</p>
+  </div>
+
+  <!-- STAT CARDS -->
+  <div class="stats-row">
+    <div class="stat-card teal fade-up">
+      <div class="stat-icon">📝</div>
+      <div class="stat-val">{{ total }}</div>
+      <div class="stat-label">Total Analyses</div>
+      <div class="stat-pct">All time</div>
+    </div>
+    <div class="stat-card red fade-up-1">
+      <div class="stat-icon">⚠️</div>
+      <div class="stat-val">{{ depressive }}</div>
+      <div class="stat-label">Depressive</div>
+      <div class="stat-pct">{{ dep_pct }}% of total</div>
+      <div class="bar"><div class="bar-fill red" style="width:{{ dep_pct }}%"></div></div>
+    </div>
+    <div class="stat-card green fade-up-2">
+      <div class="stat-icon">✅</div>
+      <div class="stat-val">{{ not_depressive }}</div>
+      <div class="stat-label">Not Depressive</div>
+      <div class="stat-pct">{{ not_dep_pct }}% of total</div>
+      <div class="bar"><div class="bar-fill green" style="width:{{ not_dep_pct }}%"></div></div>
+    </div>
+  </div>
+
+  <!-- CONTENT ROW -->
+  <div class="two-col fade-up-3">
+
+    <!-- Recent Analyses -->
+    <div class="card" style="grid-column: span 2">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+        <div class="card-title" style="margin-bottom:0">📋 Recent Analyses</div>
+        <a href="{% url 'analyse' %}" class="btn btn-outline">+ New Analysis</a>
+      </div>
+
+      {% if recent %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tweet Text</th>
+              <th>Sentiment</th>
+              <th>Polarity</th>
+              <th>Result</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for a in recent %}
+            <tr>
+              <td style="max-width:280px">
+                <span style="display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden">
+                  {{ a.tweet_text }}
+                </span>
+              </td>
+              <td>
+                {% if a.sentiment_label == 'positive' %}
+                  <span style="color:#31c48d">▲ Positive</span>
+                {% elif a.sentiment_label == 'negative' %}
+                  <span style="color:#f05252">▼ Negative</span>
+                {% else %}
+                  <span style="color:#64748b">— Neutral</span>
+                {% endif %}
+              </td>
+              <td style="font-family:'JetBrains Mono',monospace;font-size:12px;
+                         color:{% if a.polarity_score < 0 %}#f05252{% elif a.polarity_score > 0 %}#31c48d{% else %}#64748b{% endif %}">
+                {{ a.polarity_score|floatformat:3 }}
+              </td>
+              <td>
+                <span class="badge {% if a.is_depressive %}dep{% else %}safe{% endif %}">
+                  {% if a.is_depressive %}⚠ Depressive{% else %}✓ Safe{% endif %}
+                </span>
+              </td>
+              <td style="font-size:12px;color:#64748b">{{ a.analyzed_at|timesince }} ago</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty">
+        <div class="empty-icon">🔍</div>
+        <p>No analyses yet. Start by analysing a tweet.</p>
+        <a href="{% url 'analyse' %}" class="btn btn-primary" style="width:auto;display:inline-flex">Analyse Now</a>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+
+  <!-- QUICK ACTIONS -->
+  <div style="display:flex;gap:12px;margin-top:20px" class="fade-up-4">
+    <a href="{% url 'analyse' %}"         class="btn btn-primary"  style="width:auto">🔍 Analyse Tweet</a>
+    <a href="{% url 'depressive_rate' %}" class="btn btn-outline">📊 View Depressive Rate</a>
+  </div>
+
+</div>
+{% endblock %}
